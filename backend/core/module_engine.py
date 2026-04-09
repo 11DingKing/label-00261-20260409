@@ -38,14 +38,14 @@ class ModuleEngine:
         """加载内置模块"""
         from modules.mouse_modules import MouseClickModule, MouseMoveModule
         from modules.keyboard_modules import KeyboardTypeModule, KeyboardPressModule
-        from modules.flow_modules import DelayModule
-        from modules.misc_modules import NotificationModule
+        from modules.flow_modules import DelayModule, LoopStartModule, LoopEndModule, ConditionModule, ParallelModule
+        from modules.misc_modules import NotificationModule, MessageBoxModule, VariableSetModule, VariableGetModule
         
         builtin_modules = [
             MouseClickModule, MouseMoveModule,
             KeyboardTypeModule, KeyboardPressModule,
-            DelayModule,
-            NotificationModule,
+            DelayModule, LoopStartModule, LoopEndModule, ConditionModule, ParallelModule,
+            NotificationModule, MessageBoxModule, VariableSetModule, VariableGetModule,
         ]
         
         for module_class in builtin_modules:

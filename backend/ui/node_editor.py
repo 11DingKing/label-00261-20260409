@@ -599,3 +599,95 @@ class NodeEditorWidget(QWidget):
                     
                     node.graphics_object.setGraphicsEffect(glow)
                     return
+    
+    def set_branch_status(self, parallel_id: str, branch_id: str, status: str):
+        """
+        设置并行分支的执行状态
+        
+        Args:
+            parallel_id: 并行模块 ID
+            branch_id: 分支 ID
+            status: 状态 ('waiting', 'running', 'success', 'error', 'idle')
+        """
+        from modules.flow_modules import ParallelModule
+        
+        # 查找并行模块
+        parallel_module = None
+        parallel_node = None
+        
+        for node in self.scene.nodes.values():
+            if hasattr(node.model, 'module') and node.model.module:
+                module = node.model.module
+                if module.id == parallel_id and isinstance(module, ParallelModule):
+                    parallel_module = module
+                    parallel_node = node
+                    break
+        
+        if not parallel_module:
+            return
+        
+        # 获取分支中的模块
+        branch_module_ids = parallel_module.get_branch_modules(branch_id)
+        
+        # 更新分支中所有模块的状态
+        for module_id in branch_module_ids:
+            self.set_node_status(module_id, status)
+        
+        # 记录分支状态（用于可视化）
+        if not hasattr(self, '_branch_status_map'):
+            self._branch_status_map = {}
+        
+        if parallel_id not in self._branch_status_map:
+            self._branch_status_map[parallel_id] = {}
+        
+        self._branch_status_map[parallel_id][branch_id] = status
+        
+        # 更新并行节点的整体状态
+        self._update_parallel_node_status(parallel_id, parallel_node)
+    
+    def _update_parallel_node_status(self, parallel_id: str, parallel_node):
+        """
+        更新并行节点的整体状态显示
+        
+        Args:
+            parallel_id: 并行模块 ID
+            parallel_node: 并行节点对象
+        """
+        if not hasattr(self, '_branch_status_map'):
+            return
+        
+        branch_statuses = self._branch_status_map.get(parallel_id, {})
+        if not branch_statuses:
+            return
+        
+        # 计算整体状态
+        all_success = True
+        any_running = False
+        any_error = False
+        
+        for branch_id, status in branch_statuses.items():
+            if status == 'running':
+                any_running = True
+            elif status == 'error':
+                any_error = True
+                all_success = False
+            elif status != 'success' and status != 'idle' and status != 'waiting':
+                all_success = False
+        
+        # 设置并行节点的状态
+        if parallel_node:
+            glow = QGraphicsDropShadowEffect()
+            glow.setBlurRadius(30)
+            glow.setOffset(0, 0)
+            
+            if any_running:
+                glow.setColor(QColor(COLORS["primary"]))
+            elif any_error:
+                glow.setColor(QColor(COLORS["error"]))
+            elif all_success and branch_statuses:
+                glow.setColor(QColor(COLORS["success"]))
+            else:
+                parallel_node.graphics_object.setGraphicsEffect(None)
+                return
+            
+            parallel_node.graphics_object.setGraphicsEffect(glow)

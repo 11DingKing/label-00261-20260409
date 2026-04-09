@@ -33,6 +33,9 @@ class ExecutionThread(QThread):
     module_start = pyqtSignal(str)
     module_complete = pyqtSignal(str, bool)
     log_signal = pyqtSignal(str)
+    branch_start = pyqtSignal(str, str)
+    branch_complete = pyqtSignal(str, str, bool)
+    branch_status = pyqtSignal(str, str, str)
     
     def __init__(self, engine: ExecutionEngine):
         super().__init__()
@@ -42,7 +45,10 @@ class ExecutionThread(QThread):
         self.engine.set_callbacks(
             on_module_start=lambda mid: self.module_start.emit(mid),
             on_module_complete=lambda mid, s: self.module_complete.emit(mid, s),
-            on_log=lambda msg: self.log_signal.emit(msg)
+            on_log=lambda msg: self.log_signal.emit(msg),
+            on_branch_start=lambda pid, bid: self.branch_start.emit(pid, bid),
+            on_branch_complete=lambda pid, bid, s: self.branch_complete.emit(pid, bid, s),
+            on_branch_status=lambda pid, bid, st: self.branch_status.emit(pid, bid, st)
         )
         result = self.engine.run()
         self.finished_signal.emit(result)
@@ -532,6 +538,9 @@ class MainWindow(QMainWindow):
         self.exec_thread.module_start.connect(self._on_module_start)
         self.exec_thread.module_complete.connect(self._on_module_complete)
         self.exec_thread.log_signal.connect(self._log)
+        self.exec_thread.branch_start.connect(self._on_branch_start)
+        self.exec_thread.branch_complete.connect(self._on_branch_complete)
+        self.exec_thread.branch_status.connect(self._on_branch_status)
         
         self.run_btn.setEnabled(False)
         self.run_action.setEnabled(False)
@@ -540,6 +549,29 @@ class MainWindow(QMainWindow):
         self.statusbar.showMessage("⏳ 正在执行...")
         
         self.exec_thread.start()
+    
+    def _on_branch_start(self, parallel_id: str, branch_id: str):
+        """分支开始执行"""
+        self._log(f"⚡ 分支开始: {branch_id[:8]}")
+        # 更新节点编辑器中的分支状态
+        self.node_editor.set_branch_status(parallel_id, branch_id, 'running')
+    
+    def _on_branch_complete(self, parallel_id: str, branch_id: str, success: bool):
+        """分支执行完成"""
+        status = 'success' if success else 'error'
+        self._log(f"{'✅' if success else '❌'} 分支完成: {branch_id[:8]} - {'成功' if success else '失败'}")
+        self.node_editor.set_branch_status(parallel_id, branch_id, status)
+    
+    def _on_branch_status(self, parallel_id: str, branch_id: str, status: str):
+        """分支状态更新"""
+        status_texts = {
+            'waiting': '等待中',
+            'running': '执行中',
+            'success': '成功',
+            'error': '失败'
+        }
+        self._log(f"📊 分支状态: {branch_id[:8]} - {status_texts.get(status, status)}")
+        self.node_editor.set_branch_status(parallel_id, branch_id, status)
     
     def _stop(self):
         """停止"""
