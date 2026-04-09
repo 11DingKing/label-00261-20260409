@@ -1,0 +1,14 @@
+PyQt6>=6.6.0
+PyQt6-Qt6>=6.6.0
+PyQt6-sip>=13.6.0
+PyAutoGUI>=0.9.54
+Pillow>=10.0.0
+pyperclip>=1.8.2
+opencv-python>=4.8.0  # 图像识别 confidence 参数支持
+pygetwindow>=0.0.9    # Windows 窗口操作增强
+qtpy>=2.4.0           # Qt 抽象层
+qtpynodeeditor>=0.3.0  # 节点编辑器
+
+# 测试依赖
+pytest>=7.0.0
+pytest-cov>=4.0.0
